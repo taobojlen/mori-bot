@@ -1,0 +1,5 @@
+# moribot - posts at random times within 3 windows
+# 7am, 12pm, 7pm server time — script adds 0-180min random delay
+0 7 * * * cd /path/to/mori-bot && bun run post.ts >> /var/log/moribot.log 2>&1
+0 12 * * * cd /path/to/mori-bot && bun run post.ts >> /var/log/moribot.log 2>&1
+0 19 * * * cd /path/to/mori-bot && bun run post.ts >> /var/log/moribot.log 2>&1

@@ -1,7 +1,6 @@
 import { AtpAgent } from "@atproto/api";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
-
 const DIR = import.meta.dirname;
 const POSTS_FILE = join(DIR, "posts.txt");
 const USED_FILE = join(DIR, "used.txt");
@@ -22,36 +21,35 @@ if (!noDelay && !dryRun) {
 // Load posts
 const posts = readFileSync(POSTS_FILE, "utf-8")
   .split("\n")
-  .filter((line) => line.trim() !== "");
+  .map((line) => line.trim())
+  .filter((line) => line !== "");
 
 if (posts.length === 0) {
   console.error("No posts found in posts.txt");
   process.exit(1);
 }
 
-// Load used indices
-let used: Set<number>;
+// Load used posts
+let used: Set<string>;
 if (existsSync(USED_FILE)) {
   const content = readFileSync(USED_FILE, "utf-8").trim();
   used = new Set(
-    content === "" ? [] : content.split("\n").map((n) => parseInt(n, 10))
+    content === "" ? [] : content.split("\n").map((l) => l.trim()).filter((l) => l !== "")
   );
 } else {
   used = new Set();
 }
 
 // Reset if all posts have been used
-if (used.size >= posts.length) {
+if (posts.filter((p) => !used.has(p)).length === 0) {
   console.log("All posts used. Resetting.");
   used = new Set();
 }
 
-// Pick a random unused post
-const available = posts.map((_, i) => i).filter((i) => !used.has(i));
-const index = available[Math.floor(Math.random() * available.length)];
-const post = posts[index];
+// Pick the next unused post in order
+const post = posts.find((p) => !used.has(p))!;
 
-console.log(`Posting #${index}: ${post.slice(0, 50)}...`);
+console.log(`Posting: ${post.slice(0, 60)}...`);
 
 if (dryRun) {
   console.log("[DRY RUN] Would post:", post);
@@ -65,7 +63,9 @@ if (dryRun) {
 }
 
 // Track used post
-used.add(index);
-writeFileSync(USED_FILE, [...used].join("\n") + "\n");
+if (!dryRun) {
+  used.add(post);
+  writeFileSync(USED_FILE, [...used].join("\n") + "\n");
+}
 
-console.log("Posted successfully.");
+console.log(dryRun ? "Dry run complete." : "Posted successfully.");
